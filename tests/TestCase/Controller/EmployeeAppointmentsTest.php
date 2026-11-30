@@ -33,7 +33,7 @@ class EmployeeAppointmentsTest extends TestCase
             {
                 if ($this->unavailable) { throw new EmployeesUnavailableException(); }
                 return $registration === '006783' ? ['registration' => '006783', 'name' => 'ABADIO',
-                    'function_code' => '00005', 'function_name' => 'Mecânico', 'label' => '006783 - ABADIO - Mecânico'] : null;
+                    'source' => 'SRA010', 'function_code' => '00005', 'function_name' => 'Mecânico', 'label' => '006783 - ABADIO - Mecânico'] : null;
             }
         };
         $this->mockService(EmployeesLookupInterface::class, fn() => $this->employees);
@@ -83,8 +83,10 @@ class EmployeeAppointmentsTest extends TestCase
             $this->assertSame('00005', $item->employee_function_code);
             $this->assertSame('Mecânico', $item->employee_function_name);
             $this->assertSame('ABADIO', $item->executor);
+            $this->assertSame('SRA010', $item->employee_source);
         }
         $audit = TableRegistry::getTableLocator()->get('RequestAudits')->find()->where(['action' => 'EXECUTION_ITEMS_ADDED'])->firstOrFail();
+        $this->assertSame('SRA010', $audit->new_values['items'][0]['employee_source']);
         $this->assertSame('006783', $audit->new_values['items'][0]['employee_registration']);
         $this->assertSame('00005', $audit->new_values['items'][0]['employee_function_code']);
         $this->assertSame('Mecânico', $audit->new_values['items'][0]['employee_function_name']);
@@ -122,11 +124,10 @@ class EmployeeAppointmentsTest extends TestCase
 
     public function testVacationAndLeaveCanBeSavedWithoutAuthorizedFunction(): void
     {
-        $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read', 'functions'])->getMock();
-        $service->method('functions')->willReturn([]);
+        $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read'])->getMock();
         $service->expects($this->exactly(2))->method('read')->willReturnOnConsecutiveCalls(
-            [['registration' => '006783', 'name' => 'FUNCIONÁRIO EM FÉRIAS', 'function_code' => '99999', 'situation' => 'F']],
-            [['registration' => '008272', 'name' => 'FUNCIONÁRIO AFASTADO', 'function_code' => '99998', 'situation' => 'A']],
+            [['registration' => '006783', 'name' => 'FUNCIONÁRIO EM FÉRIAS', 'source' => 'SRA010', 'function_code' => '99999', 'situation' => 'F']],
+            [['registration' => '008272', 'name' => 'FUNCIONÁRIO AFASTADO', 'source' => 'SRA010', 'function_code' => '99998', 'situation' => 'A']],
         );
         $this->employees = $service;
         $this->postRows([$this->row(), array_replace($this->row(), ['employee_registration' => '008272'])]);
@@ -139,13 +140,13 @@ class EmployeeAppointmentsTest extends TestCase
         $this->assertSame('99998', $items[1]->employee_function_code);
     }
 
-    public function testOptionalFunctionDescriptionPersistsCanonicalSnapshot(): void
+    public function testFunctionCodePersistsWithoutUsingLocalCatalog(): void
     {
         TableRegistry::getTableLocator()->get('AuthorizedFunctions')->updateAll(['code' => '32', 'name' => 'ELETRICISTA SR'], ['id' => 1]);
         $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read'])->getMock();
         $service->expects($this->once())->method('read')->with($this->anything(),
             ['registration' => '006783'])->willReturn([
-                ['registration' => '006783', 'name' => 'JOÃO DA SILVA', 'function_code' => '00032', 'situation' => 'F'],
+                ['registration' => '006783', 'name' => 'JOÃO DA SILVA', 'source' => 'SRA040', 'function_code' => '00032', 'situation' => 'F'],
             ]);
         $this->employees = $service;
         $this->postRows([$this->row()]);
@@ -154,8 +155,9 @@ class EmployeeAppointmentsTest extends TestCase
         $this->assertSame('006783', $item->employee_registration);
         $this->assertSame('JOÃO DA SILVA', $item->employee_name);
         $this->assertSame('00032', $item->employee_function_code);
-        $this->assertSame('ELETRICISTA SR', $item->employee_function_name);
+        $this->assertSame('SRA040', $item->employee_source);
+        $this->assertSame('', $item->employee_function_name);
         $this->get('/solicitacoes/1');
-        $this->assertResponseContains('006783 - JOÃO DA SILVA - ELETRICISTA SR');
+        $this->assertResponseContains('006783 - JOÃO DA SILVA');
     }
 }

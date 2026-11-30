@@ -15,7 +15,7 @@ final class FakeEmployees implements EmployeesLookupInterface
     public function find(string $registration, ?string $selectionKey = null): ?array
     {
         if (trim($registration) === '') { return null; }
-        return ['registration' => $registration, 'name' => $registration, 'function_code' => '00005',
+        return ['source' => 'SRA010', 'registration' => $registration, 'name' => $registration, 'function_code' => '00005',
             'function_name' => 'Mecânico', 'label' => $registration . ' - ' . $registration . ' - Mecânico'];
     }
 }

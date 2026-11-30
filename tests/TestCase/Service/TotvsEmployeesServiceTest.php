@@ -12,67 +12,49 @@ class TotvsEmployeesServiceTest extends TestCase
 {
     private function service(array $rows): TotvsEmployeesService
     {
-        $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read', 'functions'])->getMock();
-        $service->method('functions')->willReturn(['00005' => 'Mecânico']);
+        $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read'])->getMock();
         $service->method('read')->willReturn($rows);
         return $service;
     }
 
     private function row(string $situation = ''): array
     {
-        return ['registration' => '006783', 'name' => 'ABADIO OLIVEIRA', 'function_code' => '00005', 'situation' => $situation];
+        return ['source' => 'SRA010', 'registration' => '006783', 'name' => 'ABADIO OLIVEIRA', 'function_code' => '00005', 'situation' => $situation];
     }
 
     public function testSearchByNameAndRegistrationUsesBoundParameters(): void
     {
         foreach (['ABADIO', '006783'] as $term) {
-            $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read', 'functions'])->getMock();
-            $service->method('functions')->willReturn(['00005' => 'Mecânico']);
+            $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read'])->getMock();
             $service->expects($this->once())->method('read')->with(TotvsEmployeeQueries::lookup(),
                 ['name_term' => '%' . $term . '%', 'registration_term' => '%' . $term . '%',
                     'exact_registration' => $term, 'exact_name' => $term])->willReturn([$this->row()]);
             $result = $service->search($term);
-            $this->assertSame('006783 - ABADIO OLIVEIRA - Mecânico', $result[0]['label']);
+            $this->assertSame('006783 - ABADIO OLIVEIRA (SRA010)', $result[0]['label']);
             $this->assertSame('00005', $result[0]['function_code']);
         }
     }
 
     public function testSearchUsesEntressafraWildcardEscaping(): void
     {
-        $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read', 'functions'])->getMock();
-        $service->method('functions')->willReturn(['00005' => 'Mecânico']);
+        $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read'])->getMock();
         $service->expects($this->once())->method('read')->with(TotvsEmployeeQueries::lookup(),
             ['name_term' => '%A[%][_][[]%', 'registration_term' => '%A[%][_][[]%', 'exact_registration' => 'A%_[', 'exact_name' => 'A%_['])
             ->willReturn([$this->row()]);
 
-        $this->assertSame('006783 - ABADIO OLIVEIRA - Mecânico', $service->search('A%_[')[0]['label']);
+        $this->assertSame('006783 - ABADIO OLIVEIRA (SRA010)', $service->search('A%_[')[0]['label']);
     }
 
     public function testNonDismissedSituationsAndUnlistedFunctionsRemainEligible(): void
     {
         foreach (['', ' ', 'F', 'A', 'X'] as $situation) {
-            $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read', 'functions'])->getMock();
-            $service->method('functions')->willReturn([]);
+            $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read'])->getMock();
             $service->method('read')->willReturn([array_replace($this->row($situation), ['function_code' => '00020'])]);
             $result = $service->search('AB');
             $this->assertCount(1, $result);
-            $this->assertSame('006783 - ABADIO OLIVEIRA', $result[0]['label']);
+            $this->assertSame('006783 - ABADIO OLIVEIRA (SRA010)', $result[0]['label']);
             $this->assertSame('00020', $result[0]['function_code']);
             $this->assertSame($result[0], $service->find('006783'));
-        }
-    }
-
-    public function testEmptyOrUnavailableFunctionCatalogDoesNotBlockLookup(): void
-    {
-        foreach ([false, true] as $unavailable) {
-            $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read', 'functions'])->getMock();
-            if ($unavailable) {
-                $service->method('functions')->willThrowException(new \RuntimeException('catalog unavailable'));
-            } else {
-                $service->method('functions')->willReturn([]);
-            }
-            $service->method('read')->willReturn([$this->row()]);
-            $this->assertSame('006783', $service->search('AB')[0]['registration']);
         }
     }
 
@@ -93,11 +75,26 @@ class TotvsEmployeesServiceTest extends TestCase
         $this->assertSame('OUTRO FUNCIONÁRIO', $service->find('006783', $selected['selection_key'])['name']);
     }
 
+    public function testSra040SelectionsRemainDistinctFromIdenticalSra010Employees(): void
+    {
+        foreach ([['000380', 'EDVALDO JOSE DA SILVA', '00038'], ['001147', 'JEFERSON OTAVIO DA S DE LIMA', '00098']] as [$registration, $name, $code]) {
+            $row = ['registration' => $registration, 'name' => $name, 'function_code' => $code];
+            $service = $this->service([$row + ['source' => 'SRA010'], $row + ['source' => 'SRA040']]);
+            foreach ([$name, $registration] as $term) {
+                [$first, $second] = $service->search($term);
+                $this->assertNotSame($first['selection_key'], $second['selection_key']);
+                $this->assertSame('SRA040', $service->find($registration, $second['selection_key'])['source']);
+            }
+            $this->assertNull($service->find($registration));
+        }
+    }
+
     public function testLookupFiltersOnlyDismissedEmployeesAndPrioritizesExactMatches(): void
     {
         foreach ([true, false] as $find) {
             $sql = TotvsEmployeeQueries::lookup($find);
             $this->assertTrue(TotvsEmployeeQueries::allows($sql));
+            $this->assertStringContainsString('FROM DADOSP12.dbo.SRA040', $sql);
             $this->assertStringContainsString('FROM DADOSP12.dbo.SRA010', $sql);
             $this->assertStringContainsString("ISNULL(RTRIM(RA_SITFOLH), '') <> 'D'", $sql);
             $this->assertStringNotContainsString('authorized_functions', $sql);
@@ -110,8 +107,7 @@ class TotvsEmployeesServiceTest extends TestCase
 
     public function testUnavailableLookupDoesNotLeakDriverDetails(): void
     {
-        $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read', 'functions'])->getMock();
-        $service->method('functions')->willReturn(['00005' => 'Mecânico']);
+        $service = $this->getMockBuilder(TotvsEmployeesService::class)->onlyMethods(['read'])->getMock();
         $service->method('read')->willThrowException(new \RuntimeException('driver secret'));
         $this->expectException(EmployeesUnavailableException::class);
         $this->expectExceptionMessage('Não foi possível consultar os funcionários');

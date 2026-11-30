@@ -330,3 +330,7 @@ Formato:
 ## Homologação SSO local - 2026-11-16
 
 Corrigida a leitura booleana da flag SSO. As chaves de integração estavam vazias: foi gerada uma chave exclusiva nos dois arquivos .env locais, preservando o Client Secret existente. A Central usa a entrada local http://127.0.0.1:8766/sso, coerente com o callback já cadastrado. Requisições assinadas e revogação foram verificadas; vínculo de conta CakePHP permanece uma operação administrativa explícita, sem associação por nome/e-mail.
+
+## 30/11/2026 — Origem do funcionário no apontamento
+
+A busca e a revalidação consideram SRA010 e SRA040. A chave de seleção inclui a tabela de origem, e o servidor grava essa origem no apontamento e na auditoria. Apontamentos anteriores à migration mantêm a origem em branco. Para novas seleções, o código da função vem do TOTVS e a descrição fica em branco, pois o autocomplete deixou de consultar o cadastro local de funções.

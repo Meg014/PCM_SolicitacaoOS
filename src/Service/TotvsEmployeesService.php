@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Service;
 
 use Cake\Datasource\ConnectionManager;
-use Cake\ORM\TableRegistry;
 
 class TotvsEmployeesService implements EmployeesLookupInterface
 {
@@ -32,12 +31,6 @@ class TotvsEmployeesService implements EmployeesLookupInterface
         return count($matches) === 1 ? $matches[0] : null;
     }
 
-    protected function functions(): array
-    {
-        return TableRegistry::getTableLocator()->get('AuthorizedFunctions')->find('list', keyField: 'code', valueField: 'name')
-            ->orderBy(['code' => 'ASC'])->toArray();
-    }
-
     protected function read(string $sql, array $params): array
     {
         return ConnectionManager::get('protheus')->execute($sql, $params)->fetchAll('assoc');
@@ -47,25 +40,16 @@ class TotvsEmployeesService implements EmployeesLookupInterface
     {
         try {
             $rows = $this->read(TotvsEmployeeQueries::lookup($find), $params);
-            // Local descriptions decorate labels only; they never determine eligibility.
-            $functions = [];
-            try {
-                foreach ($this->functions() as $code => $name) {
-                    $functions[AuthorizedFunctionCode::forTotvs((string)$code)] = $name;
-                }
-            } catch (\Throwable) {
-                // Employee lookup remains available without the optional local catalog.
-            }
             $results = [];
             foreach ($rows as $row) {
                 $code = rtrim((string)$row['function_code']);
                 $registration = rtrim((string)$row['registration']);
                 $name = rtrim((string)$row['name']);
-                $functionName = $functions[$code] ?? '';
-                $label = $registration . ' - ' . $name . ($functionName !== '' ? ' - ' . $functionName : '');
+                $source = $row['source'];
+                $label = $registration . ' - ' . $name . ' (' . $source . ')';
                 $results[] = ['registration' => $registration, 'name' => $name, 'function_code' => $code,
-                    'function_name' => $functionName, 'label' => $label,
-                    'selection_key' => hash('sha256', $registration . "\0" . $name . "\0" . $code)];
+                    'source' => $source, 'function_name' => '', 'label' => $label,
+                    'selection_key' => hash('sha256', $source . "\0" . $registration . "\0" . $name . "\0" . $code)];
             }
             return $results;
         } catch (\Throwable $e) {

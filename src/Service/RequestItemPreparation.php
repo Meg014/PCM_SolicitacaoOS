@@ -33,7 +33,7 @@ final class RequestItemPreparation
             if (!$employee) {
                 throw new \InvalidArgumentException('Apontamento ' . ($index + 1) . ': pesquise e selecione um funcionário permitido da lista.');
             }
-            foreach (['registration', 'name', 'function_code', 'function_name'] as $field) {
+            foreach (['source', 'registration', 'name', 'function_code', 'function_name'] as $field) {
                 $item->set('employee_' . $field, $employee[$field]);
             }
             foreach (['start_time' => 'started_at', 'end_time' => 'ended_at'] as $input => $column) {
@@ -56,7 +56,7 @@ final class RequestItemPreparation
             'position' => $item->position, 'executor' => $item->executor,
             'started_at' => $item->started_at->format(DATE_ATOM), 'ended_at' => $item->ended_at->format(DATE_ATOM),
             'recorded_by' => $item->recorded_by,
-            'employee_registration' => $item->employee_registration, 'employee_name' => $item->employee_name,
+            'employee_source' => $item->employee_source, 'employee_registration' => $item->employee_registration, 'employee_name' => $item->employee_name,
             'employee_function_code' => $item->employee_function_code, 'employee_function_name' => $item->employee_function_name];
     }
 }
