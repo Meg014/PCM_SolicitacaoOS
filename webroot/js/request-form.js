@@ -58,6 +58,12 @@ function initAutocomplete(group) {
     const branch = group.querySelector('[data-branch]');
     const list = group.querySelector('[role="listbox"]');
     const message = group.querySelector('.lookup-message');
+    const asset = group.dataset.kind === 'asset';
+    const withCostCenter = group.hasAttribute('data-cost-center');
+    const centerHint = group.querySelector('[data-center-hint]');
+    const assetLabel = item => item.description + ' (' + item.code + ')';
+    const costCenterLabel = item => 'Centro de Custo: ' +
+        ([item.cost_center, item.cost_center_description].filter(Boolean).join(' - ') || 'Não informado');
     let selectedLabel = selected.value ? input.value : '';
     let timer, controller, version = 0, active = -1;
     const close = () => {
@@ -70,13 +76,13 @@ function initAutocomplete(group) {
         clearTimeout(timer);
         ++version;
         if (controller) controller.abort();
-        const asset = group.dataset.kind === 'asset';
-        input.value = asset ? item.description + ' (' + item.code + ')' : item.name;
+        input.value = asset ? assetLabel(item) : item.name;
         selectedLabel = input.value;
         selected.value = asset ? item.code : item.id;
         if (branch) branch.value = item.branch;
         if (asset) input.dispatchEvent(new CustomEvent('asset-selected', {detail: item}));
-        message.textContent = 'Selecionado: ' + input.value;
+        message.textContent = withCostCenter ? costCenterLabel(item) : 'Selecionado: ' + input.value;
+        if (centerHint) centerHint.value = message.textContent;
         input.setCustomValidity('');
         close();
         input.dispatchEvent(new Event('change', {bubbles: true}));
@@ -88,6 +94,7 @@ function initAutocomplete(group) {
         const current = ++version;
         selected.value = '';
         selectedLabel = '';
+        if (centerHint) centerHint.value = '';
         if (branch) branch.value = '';
         if (branch) input.dispatchEvent(new CustomEvent('asset-cleared'));
         input.setCustomValidity('');
@@ -116,9 +123,13 @@ function initAutocomplete(group) {
                     option.id = list.id + '-' + index;
                     option.setAttribute('role', 'option');
                     option.setAttribute('aria-selected', 'false');
-                    option.textContent = group.dataset.kind === 'asset'
-                        ? item.description + ' (' + item.code + ')'
-                        : item.name;
+                    if (withCostCenter) {
+                        const detail = document.createElement('small');
+                        detail.textContent = costCenterLabel(item);
+                        option.append(item.code + ' - ' + item.description, document.createElement('br'), detail);
+                    } else {
+                        option.textContent = asset ? assetLabel(item) : item.name;
+                    }
                     option.addEventListener('mousedown', event => event.preventDefault());
                     option.addEventListener('click', () => choose(item));
                     list.append(option);
@@ -156,6 +167,8 @@ function initAutocomplete(group) {
         if (group.isConnected && !input.disabled && (input.required || input.value.trim()) && (!selected.value || input.value !== selectedLabel)) {
             selected.value = '';
             if (branch) branch.value = '';
+            if (withCostCenter) message.textContent = '';
+            if (centerHint) centerHint.value = '';
             event.preventDefault();
             input.setCustomValidity(group.dataset.kind === 'asset' ? 'Selecione um Bem/Equipamento válido da lista.' : 'Pesquise e selecione um item da lista.');
             input.reportValidity();

@@ -96,7 +96,7 @@ class SubdirectoryTest extends TestCase
     {
         $this->session(['Auth' => 1]);
         $this->mockService(\App\Service\AssetsLookupInterface::class, fn() => new class implements \App\Service\AssetsLookupInterface {
-            public function search(string $term): array { return []; }
+            public function search(string $term, bool $withCostCenter = false): array { return []; }
             public function find(string $code, string $branch): ?array {
                 return $code === 'BEM01' && $branch === '01' ? ['code' => $code, 'branch' => $branch, 'description' => 'Bomba de água'] : null;
             }

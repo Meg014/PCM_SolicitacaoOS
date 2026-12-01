@@ -25,7 +25,7 @@ class RequestsControllerTest extends TestCase
         parent::setUp();
         $this->mockService(\App\Service\EmployeesLookupInterface::class, fn() => new \App\Test\Support\FakeEmployees());
         $this->mockService(AssetsLookupInterface::class, fn() => new class implements AssetsLookupInterface {
-            public function search(string $term): array
+            public function search(string $term, bool $withCostCenter = false): array
             {
                 return mb_strlen(trim($term)) < 2 ? [] : [['code' => 'BEM01', 'branch' => '01', 'description' => 'Bomba de água']];
             }
@@ -790,6 +790,20 @@ class RequestsControllerTest extends TestCase
         $this->assertResponseOk();
         $this->assertContentType('application/json');
         $this->assertResponseContains('BEM01');
+    }
+
+    public function testNewRequestCanSearchAssetsByCostCenter(): void
+    {
+        $assets = $this->createMock(AssetsLookupInterface::class);
+        $assets->expects($this->once())->method('search')->with('MOENDA', true)->willReturn([[
+            'code' => 'EST 50 123', 'description' => 'Esteira', 'branch' => '01',
+            'cost_center' => '4101002', 'cost_center_description' => 'MOENDA',
+        ]]);
+        $this->mockService(AssetsLookupInterface::class, fn() => $assets);
+        $this->session(['Auth' => 3]);
+        $this->get('/api/bens?cost_center=1&q=MOENDA');
+        $this->assertResponseOk();
+        $this->assertResponseContains('"cost_center_description":"MOENDA"');
     }
 
     public function testAssetLookupUnavailableReturnsSafe503(): void

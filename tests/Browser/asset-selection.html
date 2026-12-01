@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <title>Teste de seleção obrigatória de Bem</title>
 <form>
-    <div class="autocomplete" data-kind="asset" data-lookup="/api/bens">
+    <div class="autocomplete" data-kind="asset" data-cost-center data-lookup="/api/bens">
         <input name="asset_label" data-search required aria-controls="asset-results">
         <input type="hidden" name="asset_code" data-selected>
         <input type="hidden" name="asset_branch" data-branch>
@@ -14,7 +14,7 @@
 <pre id="result">RUNNING</pre>
 <script>
 window.fetch = async () => ({ok: true, json: async () => ({results: [
-    {code: 'BEM01', branch: '01', description: 'Bomba de água'}
+    {code: 'BEM01', branch: '01', description: 'Bomba de água', cost_center: '4101002', cost_center_description: 'MOENDA'}
 ]})});
 </script>
 <script src="../../webroot/js/request-form.js"></script>
@@ -40,12 +40,18 @@ window.fetch = async () => ({ok: true, json: async () => ({results: [
         await search();
         assert(!submit(), 'Texto digitado sem seleção deve bloquear envio');
         assert(input.validationMessage === 'Selecione um Bem/Equipamento válido da lista.', 'Mensagem humana obrigatória');
-        document.querySelector('[role="option"]').click();
+        const option = document.querySelector('[role="option"]');
+        const center = 'Centro de Custo: 4101002 - MOENDA';
+        assert(option.firstChild.textContent === 'BEM01 - Bomba de água', 'Primeira linha deve identificar o bem');
+        assert(option.querySelector('small').textContent === center, 'Segunda linha deve identificar o centro de custo');
+        option.click();
+        assert(document.querySelector('.lookup-message').textContent === center, 'Centro de custo deve permanecer visível');
         assert(code.value === 'BEM01' && branch.value === '01', 'Seleção deve guardar código e filial');
         assert(submit() && input.checkValidity(), 'Bem selecionado deve permitir envio');
         input.value = 'Outra descrição';
         input.dispatchEvent(new Event('input', {bubbles: true}));
         assert(code.value === '' && branch.value === '', 'Alteração manual deve limpar a seleção');
+        assert(!document.querySelector('.lookup-message').textContent.includes(center), 'Alteração manual deve limpar o centro de custo');
         assert(!submit(), 'Alteração manual deve bloquear envio');
         await search();
         input.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true, cancelable: true}));

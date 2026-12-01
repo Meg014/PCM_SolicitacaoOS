@@ -13,14 +13,15 @@ $text = fn($value) => is_scalar($value) ? (string)$value : '';
 <?= $this->Form->create($request, ['id' => 'request-form', 'type' => 'file']) ?>
 
 <?= $this->Form->control('unit', ['label' => 'Unidade', 'options' => \App\Domain\Enum\RequestUnit::options(), 'empty' => 'Selecione a unidade', 'required' => true]) ?>
-<div class="autocomplete" data-lookup="<?= h($this->Url->build(['controller' => 'Lookups', 'action' => 'assets'])) ?>" data-kind="asset">
+<div class="autocomplete" data-lookup="<?= h($this->Url->build(['controller' => 'Lookups', 'action' => 'assets', '?' => ['cost_center' => '1']])) ?>" data-kind="asset" data-cost-center>
     <?= $this->Form->control('asset_label', ['label' => 'Bem / Equipamento', 'value' => $text($data['asset_label'] ?? ''), 'required' => true, 'autocomplete' => 'off', 'role' => 'combobox', 'aria-autocomplete' => 'list', 'aria-expanded' => 'false', 'aria-controls' => 'asset-results', 'aria-describedby' => 'asset-help', 'data-search' => true]) ?>
     <?= $this->Form->hidden('asset_code', ['value' => $text($data['asset_code'] ?? ''), 'data-selected' => true]) ?>
     <?= $this->Form->hidden('asset_branch', ['value' => $text($data['asset_branch'] ?? ''), 'data-branch' => true]) ?>
+    <?= $this->Form->hidden('asset_center_hint', ['value' => $text($data['asset_center_hint'] ?? ''), 'data-center-hint' => true]) ?>
     <?= $this->Form->error('asset_code') ?>
-    <p id="asset-help" class="help">Digite pelo menos 2 caracteres do código ou nome e selecione o equipamento.</p>
+    <p class="help lookup-message" aria-live="polite"><?= !empty($data['asset_code']) && !$request->getError('asset_code') ? h($text($data['asset_center_hint'] ?? '')) : '' ?></p>
+    <p id="asset-help" class="help">Digite pelo menos 2 caracteres do código, nome ou centro de custo e selecione o equipamento.</p>
     <div id="asset-results" class="lookup-results" role="listbox" aria-label="Equipamentos encontrados" hidden></div>
-    <p class="help lookup-message" aria-live="polite"></p>
 </div>
 <section id="active-alert" class="active-alert" data-url="<?= h($this->Url->build(['controller' => 'Lookups', 'action' => 'active'])) ?>" aria-labelledby="active-title" hidden>
 <h2 id="active-title">Já existe uma Ordem de Serviço ativa para este equipamento</h2>

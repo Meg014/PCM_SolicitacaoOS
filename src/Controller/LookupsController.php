@@ -30,7 +30,7 @@ class LookupsController extends AppController
             return $this->json(['error' => 'Informe um texto para pesquisar.'], 400);
         }
         try {
-            return $this->json(['results' => $assets->search($term)]);
+            return $this->json(['results' => $assets->search($term, $this->request->getQuery('cost_center') === '1')]);
         } catch (AssetsUnavailableException $e) {
             return $this->json(['error' => $e->getMessage()], 503);
         }

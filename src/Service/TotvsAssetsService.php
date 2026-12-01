@@ -7,13 +7,17 @@ use Cake\Datasource\ConnectionManager;
 
 class TotvsAssetsService implements AssetsLookupInterface
 {
-    public function search(string $term): array
+    public function search(string $term, bool $withCostCenter = false): array
     {
         $term = trim($term);
         if (mb_strlen($term) < 2 || mb_strlen($term) > 60) {
             return [];
         }
         $term = '%' . strtr($term, ['~' => '~~', '%' => '~%', '_' => '~_', '[' => '~[']) . '%';
+
+        if ($withCostCenter) {
+            return $this->read(TotvsAssetQueries::SEARCH_WITH_COST_CENTER, ['term' => $term]);
+        }
 
         return $this->read(TotvsAssetQueries::SEARCH, ['description_term' => $term]);
     }
