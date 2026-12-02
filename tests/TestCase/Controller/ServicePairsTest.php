@@ -78,8 +78,14 @@ class ServicePairsTest extends TestCase
         $request=(new RequestCreationService($assets,new \App\Test\Support\FakeEmployees()))->create([
             'asset_label'=>'Bem de teste (NOVO)','asset_code'=>'NOVO','asset_branch'=>'01','sector_id'=>1,'unit'=>'USINA','maintenance_type'=>'CORRETIVA',
             'os_disposition'=>'MANTER_ABERTA','service_action_id'=>2,'service_component_id'=>2,
-            'description'=>'Forjado','service_component_name'=>'Forjado','items'=>[$row,$row]],3);
+            'description'=>'Forjado','service_detail'=>'posição 2: lado A/B.','service_component_name'=>'Forjado','items'=>[$row,$row]],3);
         $request=$requests->get($request->id);
+        $this->assertSame('POSIÇÃO 2: LADO A/B.', $request->service_detail);
+        $this->session(['Auth' => 3]);
+        $this->get('/solicitacoes/' . $request->id);
+        $this->assertResponseOk();
+        $this->assertResponseContains('Detalhe do serviço');
+        $this->assertResponseContains('POSIÇÃO 2: LADO A/B.');
         $this->assertSame('Soldar chapa',$request->description);
         $this->assertSame(2,$request->service_action_id);
         $this->assertSame(2,$request->service_component_id);
@@ -90,6 +96,7 @@ class ServicePairsTest extends TestCase
         $this->assertSame('Serviço livre realizado na chapa.',$items[0]->description);
         $audit=$tables->get('RequestAudits')->find()->where(['request_id'=>$request->id,'action'=>'REQUEST_CREATED'])->firstOrFail();
         $this->assertSame('Soldar chapa',$audit->new_values['description']);
+        $this->assertSame($request->service_detail, $audit->new_values['service_detail']);
         $this->assertSame('Serviço livre realizado na chapa.',$audit->new_values['items'][0]['description']);
         $tables->get('ServiceActions')->updateAll(['name'=>'Alterada','active'=>false],['id'=>2]);
         $tables->get('ServiceComponents')->updateAll(['name'=>'Alterado','active'=>false],['id'=>2]);
@@ -102,5 +109,16 @@ class ServicePairsTest extends TestCase
         $this->assertSame(3,$tables->get('RequestItems')->find()->where(['request_id'=>$request->id])->count());
         $event=$tables->get('RequestAudits')->find()->where(['request_id'=>$request->id,'action'=>'EXECUTION_ITEMS_ADDED'])->firstOrFail();
         $this->assertSame('Serviço livre realizado na chapa.',$event->new_values['items'][0]['description']);
+    }
+
+    public function testServiceDetailIsOptionalAndLimitedToFortyCharacters(): void
+    {
+        $validator = TableRegistry::getTableLocator()->get('ServiceRequests')->getValidator();
+        foreach ([[], ['service_detail' => ''], ['service_detail' => str_repeat('Á', 40)]] as $data) {
+            $this->assertArrayNotHasKey('service_detail', $validator->validate($data));
+        }
+        foreach ([str_repeat('Á', 41), ['texto']] as $value) {
+            $this->assertArrayHasKey('service_detail', $validator->validate(['service_detail' => $value]));
+        }
     }
 }

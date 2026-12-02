@@ -33,7 +33,11 @@ class RequestCreationService
             $serviceError = $e->getMessage();
             $serviceErrorField = $e->getCode() === 2 ? 'service_component_id' : 'service_action_id';
         }
+        if (is_string($data['service_detail'] ?? null)) {
+            $data['service_detail'] = mb_strtoupper($data['service_detail'], 'UTF-8');
+        }
         $entity = $requests->newEntity(array_intersect_key($data, array_flip([
+            'service_detail',
             'sector_id', 'asset_code', 'asset_branch', 'maintenance_type', 'unit', 'flow', 'os_disposition',
         ])));
         $entity->patch($service);
@@ -129,6 +133,7 @@ class RequestCreationService
                         'asset_code' => $asset['code'], 'asset_branch' => $asset['branch'], 'asset_description' => $asset['description'],
                         'maintenance_type' => $entity->maintenance_type, 'description' => $entity->description,
                         'checklist_route' => $entity->checklist_route,
+                        'service_detail' => $entity->service_detail,
                         'service_action_id' => $entity->service_action_id, 'service_action_name' => $entity->service_action_name,
                         'service_component_id' => $entity->service_component_id, 'service_component_name' => $entity->service_component_name, 'unit' => $entity->unit,
                         'status' => $entity->status, 'flow' => $entity->flow, 'os_disposition' => $entity->os_disposition,

@@ -1,5 +1,24 @@
 'use strict';
 
+const serviceDetail = document.getElementById('service-detail');
+if (serviceDetail) {
+    const counter = document.getElementById('service-detail-count');
+    const updateDetail = () => {
+        const value = serviceDetail.value;
+        const upper = Array.from(value.toUpperCase()).slice(0, serviceDetail.maxLength).join('');
+        if (upper !== value) {
+            const cursor = value.slice(0, serviceDetail.selectionStart).toUpperCase().length;
+            serviceDetail.value = upper;
+            serviceDetail.setSelectionRange(cursor, cursor);
+        }
+        counter.textContent = Array.from(upper).length + '/' + serviceDetail.maxLength;
+    };
+    serviceDetail.addEventListener('input', event => { if (!event.isComposing) updateDetail(); });
+    serviceDetail.addEventListener('compositionend', updateDetail);
+    window.addEventListener('pageshow', updateDetail);
+    updateDetail();
+}
+
 const checklistOrigin = document.getElementById('from-checklist');
 if (checklistOrigin) {
     const route = document.getElementById('checklist-route');

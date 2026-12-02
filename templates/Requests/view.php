@@ -63,6 +63,10 @@ $pending = in_array($request->status, [\App\Domain\Enum\RequestStatus::AGUARDAND
 </details>
 <?php endif; ?>
 <p class="preserve-lines"><?= h($request->description) ?></p>
+<?php if ((string)$request->service_detail !== ''): ?>
+<h2>Detalhe do serviço</h2>
+<p><?= h($request->service_detail) ?></p>
+<?php endif; ?>
 <h2>Apontamentos</h2>
 <?php if (!$request->request_items): ?><p>Nenhum apontamento registrado.</p><?php endif; ?>
 <div class="execution-grid">

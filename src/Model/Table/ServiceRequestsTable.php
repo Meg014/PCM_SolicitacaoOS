@@ -27,6 +27,9 @@ class ServiceRequestsTable extends Table
     public function validationDefault(Validator $validator): Validator
     {
         return $validator
+            ->allowEmptyString('service_detail')
+            ->add('service_detail', 'text', ['rule' => fn($value) => is_string($value), 'message' => 'Informe o detalhe do serviço em texto.'])
+            ->maxLength('service_detail', 40, 'Use até 40 caracteres no detalhe do serviço.')
             ->requirePresence('os_disposition', 'create', 'Escolha como a Ordem de Serviço deve seguir após a abertura.')->notEmptyString('os_disposition', 'Escolha como a Ordem de Serviço deve seguir após a abertura.')
             ->inList('os_disposition', array_column(\App\Domain\Enum\OsDisposition::cases(), 'value'), 'Selecione uma das três opções de abertura.')
             ->requirePresence('flow', 'create')->notEmptyString('flow', 'Escolha como deseja solicitar a Ordem de Serviço.')

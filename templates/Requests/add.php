@@ -39,6 +39,10 @@ $text = fn($value) => is_scalar($value) ? (string)$value : '';
     <?= $this->Form->control('checklist_route', ['type' => 'text', 'label' => 'Rota do checklist', 'value' => $fromChecklist ? $text($data['checklist_route'] ?? '') : '', 'required' => $fromChecklist, 'disabled' => !$fromChecklist]) ?>
 </div>
 <?= $this->element('service_pair', ['pairData' => $data]) ?>
+<?php $serviceDetail = $text($data['service_detail'] ?? ''); ?>
+<?= $this->Form->control('service_detail', ['type' => 'text', 'label' => 'Detalhe do serviço (opcional)', 'value' => $serviceDetail,
+    'id' => 'service-detail', 'maxlength' => 40, 'required' => false, 'aria-describedby' => 'service-detail-count']) ?>
+<small class="help" id="service-detail-count"><?= mb_strlen($serviceDetail) ?>/40</small>
 <fieldset id="os-disposition"><legend>Como esta Ordem de Serviço deve seguir após a abertura?</legend>
 <div class="os-options">
 <?php foreach (\App\Domain\Enum\OsDisposition::cases() as $choice): ?>
